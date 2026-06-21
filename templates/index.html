@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Predictor</title>
+    <meta name="description" content="AI-powered predictive modeling tool to evaluate and forecast student academic performance.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-gradient-start: #0f172a;
+            --bg-gradient-end: #020617;
+            --glass-bg: rgba(30, 41, 59, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #3b82f6;
+            --accent-glow: rgba(139, 92, 246, 0.15);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --success-color: #10b981;
+            --fail-color: #ef4444;
+            --success-glow: rgba(16, 185, 129, 0.2);
+            --fail-glow: rgba(239, 68, 68, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+        }
+
+        /* Ambient glow background spots */
+        .ambient-glow-1 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%);
+            top: -100px;
+            left: -100px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .ambient-glow-2 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, rgba(0,0,0,0) 70%);
+            bottom: -100px;
+            right: -100px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 2rem;
+            z-index: 10;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #a78bfa, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 30px 60px -10px rgba(0, 0, 0, 0.6), 0 0 40px var(--accent-glow);
+        }
+
+        /* Form elements styling */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        label .value-display {
+            color: var(--accent-secondary);
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.25);
+            background: rgba(15, 23, 42, 0.85);
+        }
+
+        /* Range slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(15, 23, 42, 0.6);
+            outline: none;
+            margin: 10px 0;
+            transition: background 450ms ease-in;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #a78bfa;
+        }
+
+        .submit-btn {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: var(--text-primary);
+            border: none;
+            border-radius: 14px;
+            padding: 1.1rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 20px -10px rgba(139, 92, 246, 0.5);
+            margin-top: 1rem;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -10px rgba(139, 92, 246, 0.8);
+            background: linear-gradient(135deg, #9333ea, #2563eb);
+        }
+
+        .submit-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Prediction Result Panel */
+        .result-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            min-height: 400px;
+        }
+
+        .result-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-secondary);
+            gap: 1.5rem;
+        }
+
+        .result-empty svg {
+            width: 80px;
+            height: 80px;
+            stroke: rgba(148, 163, 184, 0.35);
+        }
+
+        .result-empty p {
+            font-size: 0.95rem;
+            max-width: 250px;
+            line-height: 1.5;
+        }
+
+        /* Circular Probability Gauge */
+        .gauge-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin-bottom: 2rem;
+        }
+
+        .gauge-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 12;
+        }
+
+        .gauge-progress {
+            fill: none;
+            stroke: url(#gauge-gradient);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 502; /* 2 * PI * r (r=80) = 502.6 */
+            stroke-dashoffset: 502;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.1, 0.8, 0.25, 1);
+        }
+
+        .gauge-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gauge-value .number {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+
+        .gauge-value .percent {
+            font-size: 1.1rem;
+            vertical-align: super;
+        }
+
+        .gauge-value .label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: -2px;
+        }
+
+        .badge {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.6rem 1.5rem;
+            border-radius: 50px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            animation: pulse-badge 2s infinite ease-in-out;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--success-color);
+            color: #34d399;
+            box-shadow: 0 0 20px var(--success-glow);
+        }
+
+        .badge-fail {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--fail-color);
+            color: #f87171;
+            box-shadow: 0 0 20px var(--fail-glow);
+        }
+
+        @keyframes pulse-badge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .stats-summary {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 16px;
+            padding: 1.2rem;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            text-align: left;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .stats-row span:first-child {
+            color: var(--text-secondary);
+        }
+
+        .stats-row span:last-child {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Error alert */
+        .error-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--fail-color);
+            color: #f87171;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow-1"></div>
+    <div class="ambient-glow-2"></div>
+
+    <div class="container">
+        <header>
+            <h1>Student Performance Analytics</h1>
+            <p>Predict student outcomes and evaluate factors driving high academic achievement</p>
+        </header>
+
+        <!-- Prediction Request Form Card -->
+        <main class="card">
+            <form id="predictionForm" method="POST" action="/predict" class="form-grid">
+                <div class="form-group full-width">
+                    <label for="course">Course Name</label>
+                    <select id="course" name="course" required>
+                        <option value="" disabled selected>Select a Course...</option>
+                        {% for course in courses %}
+                            <option value="{{ course }}" {% if prediction and prediction.inputs.course == course %}selected{% endif %}>{{ course }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="study_hours">
+                        Weekly Study Hours 
+                        <span id="study_hours_val" class="value-display">12.0 hrs</span>
+                    </label>
+                    <input type="range" id="study_hours" name="study_hours" min="0" max="30" step="0.5" value="{% if prediction %}{{ prediction.inputs.study_hours }}{% else %}12.0{% endif %}" oninput="updateValDisplay('study_hours', this.value + ' hrs')">
+                </div>
+
+                <div class="form-group">
+                    <label for="attendance">
+                        Attendance Rate
+                        <span id="attendance_val" class="value-display">85.0%</span>
+                    </label>
+                    <input type="range" id="attendance" name="attendance" min="0" max="100" step="0.5" value="{% if prediction %}{{ prediction.inputs.attendance }}{% else %}85.0{% endif %}" oninput="updateValDisplay('attendance', this.value + '%')">
+                </div>
+
+                <div class="form-group">
+                    <label for="assignment_score">
+                        Assignment Score
+                        <span id="assignment_score_val" class="value-display">75%</span>
+                    </label>
+                    <input type="range" id="assignment_score" name="assignment_score" min="0" max="100" step="1" value="{% if prediction %}{{ prediction.inputs.assignment_score }}{% else %}75{% endif %}" oninput="updateValDisplay('assignment_score', this.value + '%')">
+                </div>
+
+                <div class="form-group">
+                    <label for="midterm_score">
+                        Midterm Score
+                        <span id="midterm_score_val" class="value-display">75%</span>
+                    </label>
+                    <input type="range" id="midterm_score" name="midterm_score" min="0" max="100" step="1" value="{% if prediction %}{{ prediction.inputs.midterm_score }}{% else %}75{% endif %}" oninput="updateValDisplay('midterm_score', this.value + '%')">
+                </div>
+
+                <div class="form-group">
+                    <label for="final_exam_score">
+                        Final Exam Score
+                        <span id="final_exam_score_val" class="value-display">75%</span>
+                    </label>
+                    <input type="range" id="final_exam_score" name="final_exam_score" min="0" max="100" step="1" value="{% if prediction %}{{ prediction.inputs.final_exam_score }}{% else %}75{% endif %}" oninput="updateValDisplay('final_exam_score', this.value + '%')">
+                </div>
+
+                <div class="form-group">
+                    <label for="participation_score">
+                        Participation Score (0-10)
+                        <span id="participation_score_val" class="value-display">7.0</span>
+                    </label>
+                    <input type="range" id="participation_score" name="participation_score" min="0" max="10" step="0.1" value="{% if prediction %}{{ prediction.inputs.participation_score }}{% else %}7.0{% endif %}" oninput="updateValDisplay('participation_score', this.value)">
+                </div>
+
+                <button type="submit" id="submitBtn" class="submit-btn">Run Machine Learning Inference</button>
+            </form>
+        </main>
+
+        <!-- Prediction Result Card -->
+        <aside class="card result-panel" id="resultPanel" 
+               data-prediction="{% if prediction %}true{% else %}false{% endif %}" 
+               data-prob="{% if prediction %}{{ prediction.prediction_prob }}{% else %}0{% endif %}">
+            {% if error %}
+                <div class="error-alert">
+                    <strong>Inference Error:</strong> {{ error }}
+                </div>
+            {% endif %}
+
+            {% if prediction %}
+                <div class="badge {% if prediction.prediction_class == 1 %}badge-success{% else %}badge-fail{% endif %}">
+                    {{ prediction.label }}
+                </div>
+
+                <div class="gauge-container">
+                    <svg class="gauge-svg">
+                        <defs>
+                            <linearGradient id="gauge-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6" />
+                                <stop offset="100%" stop-color="#8b5cf6" />
+                            </linearGradient>
+                        </defs>
+                        <circle class="gauge-bg" cx="90" cy="90" r="80"></circle>
+                        <circle id="progressCircle" class="gauge-progress" cx="90" cy="90" r="80"></circle>
+                    </svg>
+                    <div class="gauge-value">
+                        <div>
+                            <span class="number" id="probText">0</span><span class="percent">%</span>
+                        </div>
+                        <span class="label">Probability</span>
+                    </div>
+                </div>
+
+                <div class="stats-summary">
+                    <div class="stats-row">
+                        <span>Cumulative Score:</span>
+                        <span>{{ prediction.inputs.assignment_score + prediction.inputs.midterm_score + prediction.inputs.final_exam_score }} / 300</span>
+                    </div>
+                    <div class="stats-row">
+                        <span>Study/Attendance Factor:</span>
+                        <span>{{ (prediction.inputs.study_hours * prediction.inputs.attendance) | round(2) }}</span>
+                    </div>
+                    <div class="stats-row">
+                        <span>Selected Course:</span>
+                        <span>{{ prediction.inputs.course }}</span>
+                    </div>
+                </div>
+            {% else %}
+                <div class="result-empty">
+                    <svg fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 0 0 .495-7.467 5.99 5.99 0 0 0-1.925 3.546 5.974 5.974 0 0 1-2.133-1A3.75 3.75 0 0 0 12 18Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.666 8.577a3.003 3.003 0 0 0-5.858 1.35c.007.03.018.06.032.09l.374.872a3 3 0 0 0 5.452-.09c.014-.03.025-.06.032-.09ZM18.194 8.577a3.003 3.003 0 0 1 5.858 1.35c-.007.03-.018.06-.032.09l-.374.872a3 3 0 0 1-5.452-.09c-.014-.03-.025-.06-.032-.09Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 18.75V21M4.5 12H3m18 0h-1.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <p>Enter student details and click the button to generate prediction statistics.</p>
+                </div>
+            {% endif %}
+        </aside>
+    </div>
+
+    <script>
+        function updateValDisplay(id, text) {
+            const display = document.getElementById(id + '_val');
+            if (display) {
+                display.innerText = text;
+            }
+        }
+
+        // Initialize display values on load
+        window.addEventListener('DOMContentLoaded', () => {
+            updateValDisplay('study_hours', document.getElementById('study_hours').value + ' hrs');
+            updateValDisplay('attendance', document.getElementById('attendance').value + '%');
+            updateValDisplay('assignment_score', document.getElementById('assignment_score').value + '%');
+            updateValDisplay('midterm_score', document.getElementById('midterm_score').value + '%');
+            updateValDisplay('final_exam_score', document.getElementById('final_exam_score').value + '%');
+            updateValDisplay('participation_score', document.getElementById('participation_score').value);
+
+            // Animate gauge progress if prediction exists
+            const resultPanel = document.getElementById('resultPanel');
+            if (resultPanel && resultPanel.dataset.prediction === 'true') {
+                const targetProb = parseFloat(resultPanel.dataset.prob || 0);
+                const progressCircle = document.getElementById('progressCircle');
+                const probText = document.getElementById('probText');
+                
+                if (progressCircle && probText) {
+                    // Calculate dashoffset (r=80, circum=502.6)
+                    const circumference = 2 * Math.PI * 80;
+                    const offset = circumference - (targetProb / 100) * circumference;
+                    
+                    // Trigger transition
+                    setTimeout(() => {
+                        progressCircle.style.strokeDashoffset = offset;
+                    }, 100);
+
+                    // Counter animation for percentage number
+                    let currentVal = 0;
+                    const duration = 1200; // ms
+                    const stepTime = Math.abs(Math.floor(duration / targetProb));
+                    
+                    if (targetProb > 0) {
+                        const timer = setInterval(() => {
+                            currentVal += 1;
+                            probText.innerText = currentVal;
+                            if (currentVal >= Math.floor(targetProb)) {
+                                probText.innerText = targetProb;
+                                clearInterval(timer);
+                            }
+                        }, Math.max(stepTime, 10));
+                    } else {
+                        probText.innerText = '0';
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Python Virtual Environment
+env/
+
+# Helper wrappers for environment command execution
+powershell.cmd
+powershell.bat
